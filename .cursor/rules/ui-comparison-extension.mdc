@@ -1,0 +1,65 @@
+---
+description: 
+globs: extension/**/*, **/manifest.json
+alwaysApply: false
+---
+
+# UI Comparison Extension (Style Validation)
+
+When building or changing this Chrome extension, treat **computed-style parity across two environments** as the core product requirement.
+
+## Style properties to compare (per matched element)
+
+Compare these via `getComputedStyle()` (not only authored rules):
+
+- Typography: `font-family`, `font-size`, `font-weight`, `font-style`, `line-height`, `letter-spacing`, `word-spacing`, `text-decoration`, `text-indent`, `white-space`, `vertical-align`, `color`, `text-align`
+- Box / spacing: `padding-*`, `margin-*`, `gap` / `row-gap` / `column-gap`, `box-sizing`, `background-color`, `display`, `visibility`
+- Border / chrome: per-side width/style/color, corner radii, `overflow` / `overflow-x` / `overflow-y`
+
+Normalize before diffing (e.g. `rgb` vs `hex`, `rem` vs `px`, unitless zeros). Allow a **configurable pixel tolerance** for numeric lengths; reject silent large drift.
+
+## Element matching
+
+Prefer, in order:
+
+1. Stable **CSS selector** when it uniquely identifies the same logical widget across builds.
+2. Fallback: **DOM path** (tag hierarchy + index among siblings) when selectors differ between envs.
+
+Ignore mismatches caused by **dynamic text** (copy, timestamps, IDs) when classing issues—compare structure and styles, not string content unless explicitly required.
+
+## Issue model
+
+Emit one record per discrepancy. Each issue must include:
+
+- `selector` (or path descriptor used)
+- `property`
+- `expected` vs `actual`
+- `severity`: `low` | `medium` | `high` (missing element or layout-breaking spacing → high; subtle font smoothing → low)
+
+Flag when: property differs, element **missing** in one env, or **layout shift** from padding/margin/line-height/border deltas.
+
+## Visual output
+
+- Capture **full-page or viewport screenshots** for both URLs.
+- Draw **red bounding boxes** on affected elements (both sides).
+- Optionally produce a **pixel diff** image for the compared region.
+
+## Structured report
+
+- Output **JSON** (machine) and/or **HTML** (human); group by **page / template**.
+- Under each template, nest **issues per element**.
+- Save assets under: `Template → Issue type` (consistent folder naming, no ad-hoc dumps).
+
+## Engineering constraints
+
+- Use **`getComputedStyle()`** for authoritative values; account for inheritance and UA defaults.
+- **Async**: queue multiple URL pairs; timeouts and cancellation for hung loads.
+- **Errors**: missing nodes, cross-origin restrictions, and extension permission failures must surface in the report, not fail silently.
+- MV3: service worker **no DOM**—keep comparison in **content scripts** or **offscreen document** as appropriate; message passing with typed payloads.
+
+## Code style for this repo
+
+- Keep tolerance thresholds and property lists in **config** (single source of truth).
+- Prefer **small pure functions** for normalize + diff; side effects only in capture/highlight layers.
+
+If the extension code lives outside `extension/`, widen `globs` in this file’s frontmatter to match that path.

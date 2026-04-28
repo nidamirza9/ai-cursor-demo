@@ -1,0 +1,42 @@
+---
+description: Conventions for SEO Meta Desktop (Python + Java desktop apps)
+globs: seo-meta-desktop/**/*, seo-meta-java/**/*
+alwaysApply: false
+---
+
+# SEO Meta Desktop (`seo-meta-desktop/`)
+
+When editing **Python** (`seo-meta-desktop/`) or **Java** (`seo-meta-java/`) desktop apps, keep batch SEO behavior and export contracts aligned where both exist.
+
+## Field coverage (`seo_desktop/extractor.py`)
+
+Extract and surface at least:
+
+- `title`, `meta[name]` (incl. `description`, `robots`, `twitter:*`)
+- `meta[property]` (incl. `og:*`), `link[rel=canonical]`, `link[rel=*]` inventory, `hreflang` alternates
+- `script[type="application/ld+json"]` (parse when valid; preserve raw + error when invalid)
+
+## Batch + fetch (`seo_desktop/fetcher.py`)
+
+- **Configurable batch size** per run (user prompt; hard cap e.g. 500); ignore `#` comment lines; prepend `https://` when scheme missing (`parse_url_lines` with max count).
+- **Per-URL isolation**: a failed URL becomes `ok=false` + `error_message`; the batch must not abort on one failure.
+- **Fetch hardening**: timeouts, **bounded body read** (~6 MiB), **retries with backoff**, sensible `User-Agent`, **http/https only** URL validation.
+
+## Exports
+
+- Summary **TSV** columns must stay aligned with `seo_desktop/copy_formats.py` (Excel paste contract).
+- Excel: **Summary + Details** sheets (`export_xlsx.py`).
+- HTML: standalone report (`export_html.py`).
+
+```text
+# ❌ BAD — swallowing fetch/parse errors for a URL
+except Exception:
+    pass
+
+# ✅ GOOD — record failure on that URL’s row (ok=false + message) and continue the batch
+```
+
+## Hygiene
+
+- No secrets or API keys in source.
+- Prefer **small, focused diffs**; avoid unrelated refactors in the same change.

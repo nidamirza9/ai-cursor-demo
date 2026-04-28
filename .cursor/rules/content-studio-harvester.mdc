@@ -1,0 +1,61 @@
+---
+description: Content Studio - Harvester — Next.js QA scraping, mapping, CSV/JSON/Excel export
+globs: content-studio-harvester/**/*
+alwaysApply: false
+---
+
+# Content Studio - Harvester
+
+Build and maintain this app under `content-studio-harvester/` (App Router, TypeScript, Tailwind). If the app lives elsewhere, widen or duplicate this rule’s `globs`.
+
+## Mandatory stack
+
+- **Next.js App Router** + **TypeScript** + **Tailwind** for UI.
+- **Cheerio** for static HTML; **Puppeteer** when rendered DOM or anti-bot behavior requires a real browser (document the choice per fetch path).
+- **SheetJS (`xlsx`)** for `.xlsx`; **json2csv** for CSV; native `JSON.stringify` (or structured serializer) for JSON downloads.
+
+## Architecture
+
+- **Modular layout**: `app/` routes, `components/` (dashboard, URL bar, preview, mapping sidebar, export panel), `lib/` or `services/` (fetch, extract, export), `hooks/` (`useFetchHtml`, `useMappings`, `useExtraction`), `utils/` (normalize, selector helpers, retry).
+- **Accuracy first**: extraction runs against stable selectors (CSS preferred; XPath when needed). Normalize whitespace, decode entities, and treat missing nodes as empty fields — never throw away a whole row for one bad selector.
+
+## Features (non-negotiable)
+
+1. **URLs**: One or many URLs; validate scheme/host; show per-URL errors (invalid URL, timeout, blocked, empty body).
+2. **Preview + mapping**: Sandboxed **iframe** (or equivalent) for preview; user picks elements; store **field key** (e.g. title, description, image, CTA) + **CSS/XPath** + optional attribute (`href`, `src`, `content`). **Highlight** active selection; list mappings in a **sidebar**.
+3. **Engine**: Apply the same mapping across **multiple pages**; clean and normalize rows before export.
+4. **Export**: Buttons for **JSON**, **CSV**, **Excel** — blob download with sensible filenames and MIME types.
+5. **UX**: Dashboard layout — URL input + fetch, live preview, mapping sidebar, export section; **loading** and **progress** for bulk; **retry** with backoff for transient failures.
+
+## Security and limitations
+
+- Prefer **server-side** fetch/scrape (Route Handlers / server actions) so secrets and Puppeteer stay off the client; never expose internal keys to the browser.
+- **CORS / blocking**: surface clear fallback copy when a site blocks scraping or returns non-HTML; do not pretend success.
+- Respect robots/ToS in product copy and configurable guards (timeouts, size limits).
+
+## Optional (preferred)
+
+- **Save/load mapping templates** (localStorage or server persistence).
+- **Bulk URL** queue with progress and partial results.
+
+## Hygiene
+
+- Typed boundaries for mapping and row shapes; no silent `catch` — log or return structured errors to the UI.
+
+```typescript
+// ❌ BAD — empty catch
+try {
+  await scrape(url);
+} catch {}
+
+// ✅ GOOD — structured failure for UI + optional retry
+try {
+  return await scrape(url);
+} catch (e) {
+  return { ok: false, url, code: "FETCH_FAILED", message: String(e) };
+}
+```
+
+## Demo
+
+Ship a **small example mapping** (e.g. title + meta description + og:image) against a stable public page or fixture HTML so reviewers can verify extraction and exports without configuring selectors first.

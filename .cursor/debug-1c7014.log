@@ -1,0 +1,4 @@
+{"sessionId":"1c7014","hypothesisId":"H5","location":"popup/popup.js:bulkFile","message":"file_chosen","data":{"name":"ui-compare-sample-url-pairs.csv","mime":"text/csv","looksJson":false,"textLen":4733,"firstLinePreview":"urlA,urlB,templateName,siteName"},"timestamp":1777018215811}
+{"sessionId":"1c7014","hypothesisId":"H1","location":"popup/popup.js:parseBulkCsv","message":"csv_header_probe","data":{"firstRowCol0":"urla","colCount":4,"ia":0,"ib":1,"looksLikeUrlHeader":false},"timestamp":1777018215813}
+{"sessionId":"1c7014","hypothesisId":"H1","location":"popup/popup.js:bulkFile","message":"bulk_parse_ok","data":{"pairs":31},"timestamp":1777018215814}
+{"sessionId":"1c7014","hypothesisId":"H2","location":"popup/popup.js:run","message":"run_readForm","data":{"pageSource":"bulk","pagesLen":31,"lastBulkLen":31,"pagesBuildError":null,"viewportPresets":["desktop"]},"timestamp":1777018231868}
